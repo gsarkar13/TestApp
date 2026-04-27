@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LocationShare</string>
+    <string name="share_my_location">Share My Location</string>
+    <string name="share_location_title">Share Your Location</string>
+    <string name="share_duration_label">How long would you like to share?</string>
+    <string name="display_name_hint">Your name (optional)</string>
+    <string name="start_sharing">Start Sharing</string>
+    <string name="stop_sharing">Stop Sharing</string>
+    <string name="active_share_title">Active Share</string>
+    <string name="shareable_link_label">Shareable Link</string>
+    <string name="copy_link">Copy</string>
+    <string name="share_via">Share via…</string>
+    <string name="share_subject">My live location</string>
+    <string name="link_copied">Link copied to clipboard</string>
+    <string name="time_remaining_label">time remaining</string>
+    <string name="time_remaining_hms">%1$d:%2$02d:%3$02d</string>
+    <string name="time_remaining_ms">%1$02d:%2$02d</string>
+    <string name="sharing_expired">Expired</string>
+    <string name="live">LIVE</string>
+    <string name="your_location">Your Location</string>
+    <string name="banner_active_share">Sharing active — tap to manage</string>
+    <string name="permission_denied">Location permission is required to share your location</string>
+    <string name="error_start_sharing">Failed to start sharing. Please try again.</string>
+    <string name="notification_title">Sharing your location…</string>
+    <string name="notification_channel_name">Location Sharing</string>
+    <string name="notification_channel_desc">Shows while your location is being shared</string>
+</resources>

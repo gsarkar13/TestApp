@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Location Share</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Google Sans', Roboto, Arial, sans-serif;
+      background: #f8f9fa;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #header {
+      background: #1A73E8;
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      z-index: 10;
+    }
+
+    #header h1 {
+      font-size: 18px;
+      font-weight: 500;
+      flex: 1;
+    }
+
+    #live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    #live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    #map { flex: 1; }
+
+    #info-panel {
+      background: white;
+      padding: 16px;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    #sharer-name {
+      font-size: 15px;
+      font-weight: 500;
+      color: #202124;
+    }
+
+    #countdown-wrapper {
+      text-align: right;
+    }
+
+    #countdown {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1A73E8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #countdown-label {
+      font-size: 11px;
+      color: #5f6368;
+      margin-top: 2px;
+    }
+
+    /* Ended overlay */
+    #ended-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #ended-overlay.visible { display: flex; }
+
+    #ended-card {
+      background: white;
+      border-radius: 16px;
+      padding: 32px 24px;
+      text-align: center;
+      max-width: 320px;
+      margin: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    #ended-card .icon { font-size: 48px; margin-bottom: 12px; }
+    #ended-card h2 { font-size: 20px; color: #202124; margin-bottom: 8px; }
+    #ended-card p  { font-size: 14px; color: #5f6368; }
+
+    /* Loading state */
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: #f8f9fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .spinner {
+      width: 40px; height: 40px;
+      border: 4px solid #e0e0e0;
+      border-top-color: #1A73E8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #loading p { color: #5f6368; font-size: 14px; }
+
+    #error-msg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      background: #f8f9fa;
+      z-index: 50;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #error-msg.visible { display: flex; }
+    #error-msg .icon { font-size: 48px; }
+    #error-msg h2 { color: #202124; }
+    #error-msg p { color: #5f6368; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <p>Loading live location…</p>
+  </div>
+
+  <div id="error-msg">
+    <div class="icon">🔗</div>
+    <h2>Invalid Link</h2>
+    <p>This location sharing link is invalid or has expired.</p>
+  </div>
+
+  <div id="header" style="display:none">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/>
+    </svg>
+    <h1 id="sharer-heading">Live Location</h1>
+    <div id="live-badge">
+      <div id="live-dot"></div>
+      <span>LIVE</span>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <div id="info-panel" style="display:none">
+    <div>
+      <div id="sharer-name">Shared Location</div>
+      <div style="font-size:12px;color:#5f6368;margin-top:2px">Updates every ~10 seconds</div>
+    </div>
+    <div id="countdown-wrapper">
+      <div id="countdown">--:--</div>
+      <div id="countdown-label">time remaining</div>
+    </div>
+  </div>
+
+  <div id="ended-overlay">
+    <div id="ended-card">
+      <div class="icon">📍</div>
+      <h2>Location sharing has ended</h2>
+      <p>The person has stopped sharing their location or the time has expired.</p>
+    </div>
+  </div>
+
+  <!-- Firebase JS SDK (CDN) -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getFirestore, doc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    // ─── REPLACE with your Firebase project config ───────────────────────────
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    // ─────────────────────────────────────────────────────────────────────────
+
+    const MAPS_API_KEY = "YOUR_MAPS_API_KEY"; // Replace with your Maps JS API key
+
+    const app = initializeApp(firebaseConfig);
+    const db  = getFirestore(app);
+
+    const params  = new URLSearchParams(window.location.search);
+    const shareId = params.get('id');
+
+    if (!shareId) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('error-msg').classList.add('visible');
+    } else {
+      initMap(shareId);
+    }
+
+    let map, marker, countdownInterval, expiresAt;
+
+    function initMap(shareId) {
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${MAPS_API_KEY}&callback=onMapsReady`;
+      script.async = true;
+      window.onMapsReady = () => startListening(shareId);
+      document.head.appendChild(script);
+    }
+
+    window.startListening = function(shareId) {
+      const docRef = doc(db, 'location_shares', shareId);
+
+      onSnapshot(docRef, (snapshot) => {
+        document.getElementById('loading').style.display = 'none';
+
+        if (!snapshot.exists()) {
+          document.getElementById('error-msg').classList.add('visible');
+          return;
+        }
+
+        const data = snapshot.data();
+        expiresAt = data.expiresAt;
+
+        if (!data.isActive || Date.now() > expiresAt) {
+          showEnded();
+          return;
+        }
+
+        // First load: initialise map
+        if (!map) {
+          const mapDiv = document.getElementById('map');
+          map = new google.maps.Map(mapDiv, {
+            zoom: 15,
+            center: { lat: data.latitude, lng: data.longitude },
+            mapTypeControl: false,
+            streetViewControl: false,
+            fullscreenControl: true
+          });
+
+          marker = new google.maps.Marker({
+            position: { lat: data.latitude, lng: data.longitude },
+            map,
+            title: data.sharerName || 'Shared Location',
+            animation: google.maps.Animation.DROP
+          });
+
+          document.getElementById('header').style.display = 'flex';
+          document.getElementById('info-panel').style.display = 'flex';
+
+          const name = data.sharerName || 'Shared Location';
+          document.getElementById('sharer-name').textContent = name;
+          document.getElementById('sharer-heading').textContent = name + "'s Location";
+
+          startCountdown();
+        } else {
+          // Update marker position
+          const pos = { lat: data.latitude, lng: data.longitude };
+          marker.setPosition(pos);
+          map.panTo(pos);
+        }
+      }, () => {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error-msg').classList.add('visible');
+      });
+    };
+
+    function startCountdown() {
+      updateCountdownUI();
+      countdownInterval = setInterval(() => {
+        if (!expiresAt) return;
+        if (Date.now() > expiresAt) {
+          clearInterval(countdownInterval);
+          showEnded();
+          return;
+        }
+        updateCountdownUI();
+      }, 1000);
+    }
+
+    function updateCountdownUI() {
+      const remaining = Math.max(0, expiresAt - Date.now());
+      const totalSeconds = Math.floor(remaining / 1000);
+      const hours   = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('countdown').textContent = hours > 0
+        ? `${hours}:${pad(minutes)}:${pad(seconds)}`
+        : `${pad(minutes)}:${pad(seconds)}`;
+    }
+
+    function showEnded() {
+      clearInterval(countdownInterval);
+      document.getElementById('live-badge').style.display = 'none';
+      document.getElementById('countdown').textContent = 'Ended';
+      document.getElementById('ended-overlay').classList.add('visible');
+    }
+  </script>
+</body>
+</html>
