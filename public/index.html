@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNO Online</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<!-- ===================== LOBBY VIEW ===================== -->
+<div id="view-lobby" class="view">
+  <div class="lobby-container">
+    <div class="logo">
+      <span class="logo-u">U</span><span class="logo-n">N</span><span class="logo-o">O</span>
+      <p class="logo-sub">Online Multiplayer &bull; 3–10 Players</p>
+    </div>
+
+    <div class="lobby-panels">
+      <!-- Create Room -->
+      <div class="panel">
+        <h2>Create Room</h2>
+        <form id="create-room-form">
+          <label>Your Name
+            <input id="create-player-name" type="text" maxlength="20" placeholder="Enter your name" required autocomplete="off" />
+          </label>
+          <label>Room Name
+            <input id="create-room-name" type="text" maxlength="30" placeholder="e.g. Family Game Night" required autocomplete="off" />
+          </label>
+          <label>Max Players (3–10)
+            <input id="create-max-players" type="number" min="3" max="10" value="6" required />
+          </label>
+          <button type="submit" class="btn btn-primary">Create Room</button>
+        </form>
+      </div>
+
+      <div class="panel-divider"><span>OR</span></div>
+
+      <!-- Join Room -->
+      <div class="panel">
+        <h2>Join Room</h2>
+        <form id="join-room-form">
+          <label>Your Name
+            <input id="join-player-name" type="text" maxlength="20" placeholder="Enter your name" required autocomplete="off" />
+          </label>
+          <label>Room Code
+            <input id="join-room-code" type="text" maxlength="6" placeholder="e.g. ABC123" required autocomplete="off"
+              style="text-transform:uppercase;letter-spacing:0.2em;" />
+          </label>
+          <button type="submit" class="btn btn-secondary">Join Room</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== WAITING ROOM VIEW ===================== -->
+<div id="view-waiting" class="view" hidden>
+  <div class="waiting-container">
+    <h1 id="waiting-room-name" class="waiting-title"></h1>
+
+    <div class="waiting-code-box">
+      <span class="waiting-code-label">Room Code</span>
+      <span id="waiting-room-code" class="waiting-code"></span>
+      <button id="copy-code-btn" class="btn btn-small" title="Copy code">Copy</button>
+    </div>
+    <p class="waiting-info">Share the code with friends &bull; Up to <strong id="waiting-max-players"></strong> players</p>
+
+    <div class="waiting-players-box">
+      <h3>Players <span id="waiting-player-count"></span></h3>
+      <ul id="waiting-players-list"></ul>
+    </div>
+
+    <div class="waiting-actions">
+      <button id="start-game-btn" class="btn btn-primary" hidden disabled>Start Game</button>
+      <p id="start-hint" class="hint-text"></p>
+      <button id="leave-room-btn" class="btn btn-danger-outline">Leave Room</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== GAME VIEW ===================== -->
+<div id="view-game" class="view" hidden>
+
+  <!-- Top bar -->
+  <header class="game-header">
+    <div class="header-left">
+      <span class="header-label">Room</span>
+      <span id="game-room-code" class="header-code"></span>
+    </div>
+    <div class="header-center">
+      <span id="turn-indicator" class="turn-text"></span>
+    </div>
+    <div class="header-right">
+      <span id="direction-indicator" class="direction-text"></span>
+    </div>
+  </header>
+
+  <!-- Opponents -->
+  <section class="opponents-section">
+    <div id="opponents-container" class="opponents-grid"></div>
+  </section>
+
+  <!-- Game center: draw pile, current color, top card -->
+  <section class="game-center">
+    <div class="draw-pile-area">
+      <button id="draw-pile-btn" class="draw-pile" title="Draw a card">
+        <span class="draw-pile-label">DRAW</span>
+        <span id="deck-count" class="deck-count"></span>
+      </button>
+    </div>
+
+    <div class="color-and-pending">
+      <div id="current-color" class="color-indicator" title="Current color"></div>
+      <div id="pending-draw" class="pending-draw" hidden></div>
+    </div>
+
+    <div class="discard-pile-area">
+      <div id="top-card" class="card large"></div>
+    </div>
+  </section>
+
+  <!-- My hand -->
+  <section class="my-hand-section">
+    <div id="my-hand" class="my-hand"></div>
+  </section>
+
+  <!-- Bottom action bar -->
+  <footer class="game-footer">
+    <button id="say-uno-btn" class="btn btn-uno" hidden>UNO!</button>
+    <span id="my-card-count" class="my-card-count"></span>
+  </footer>
+
+</div>
+
+<!-- ===================== OVERLAYS ===================== -->
+
+<!-- Color Picker -->
+<div id="color-picker" class="overlay" hidden>
+  <div class="overlay-dialog color-dialog">
+    <h3>Choose a Color</h3>
+    <div class="color-options">
+      <button class="color-btn red"    data-color="red"></button>
+      <button class="color-btn green"  data-color="green"></button>
+      <button class="color-btn blue"   data-color="blue"></button>
+      <button class="color-btn yellow" data-color="yellow"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over -->
+<div id="game-over-overlay" class="overlay" hidden>
+  <div class="overlay-dialog game-over-dialog">
+    <div class="game-over-badge">🎉</div>
+    <h2>Game Over!</h2>
+    <p><span id="winner-name" class="winner-name"></span> wins!</p>
+    <div class="game-over-actions">
+      <button id="play-again-btn" class="btn btn-primary" hidden>Play Again</button>
+      <button id="back-to-lobby-btn" class="btn btn-secondary">Back to Lobby</button>
+    </div>
+    <p id="host-only-hint" class="hint-text" hidden>Waiting for host to start a new game…</p>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast" class="toast" hidden></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
